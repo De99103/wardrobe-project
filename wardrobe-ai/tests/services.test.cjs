@@ -708,3 +708,59 @@ test('cloud outfits use owner-scoped Firestore documents and validate reads', as
   readValue = { broken: true };
   await assert.rejects(service.loadCloudOutfits('owner'), /could not be read/);
 });
+
+test('trip plans survive a reload, update without duplicates, and stay scoped to the account', async () => {
+  const data = new Map();
+  const storage = {
+    getItem: async key => data.get(key) ?? null,
+    setItem: async (key, value) => data.set(key, value),
+  };
+  const open = () => load('tripPlans', {
+    '@react-native-async-storage/async-storage': storage,
+    './aiAuth': {},
+  });
+  const plan = { id: 'paris', destination: 'Paris', days: 3, style: 'Casual', looks: {} };
+  const dayOne = { title: 'Travel outfit', note: '', sourceUrls: ['jeans'] };
+  const service = open();
+  await Promise.all([
+    service.saveTripPlan('alice', plan),
+    service.saveTripPlan('alice', { ...plan, id: 'rome', destination: 'Rome' }),
+  ]);
+  await service.saveTripPlan('alice', { ...plan, looks: { 1: dayOne } });
+  const trips = await open().loadTripPlans('alice');
+  assert.equal(trips.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(trips[0].looks[1])), dayOne);
+  assert.equal(trips[0].days, 3);
+  assert.equal((await open().loadTripPlans('bob')).length, 0);
+});
+
+test('Gemini receives only open days and owned items, and its IDs map back to wardrobe items', async () => {
+  let reply = [{ day: 2, title: 'City outfit', note: 'Rewear the trousers', pieces: [1] }];
+  const service = load('tripPlans', {
+    '@react-native-async-storage/async-storage': {},
+    './aiAuth': { aiAuthorization: async () => 'Bearer test-token' },
+  }, {
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://api.example.com/plan-trip-outfits');
+      assert.equal(options.headers.Authorization, 'Bearer test-token');
+      assert.deepEqual(JSON.parse(options.body), {
+        destination: 'Paris', days: 2, style: 'Casual', language: 'en', openDays: [2],
+        items: [{ name: 'Jeans', category: 'bottoms', color: 'blue' }],
+      });
+      return { ok: true, json: async () => ({ outfits: reply }) };
+    },
+  });
+  const trip = {
+    destination: 'Paris', days: 2, style: 'Casual',
+    looks: { 1: { title: 'Travel outfit', note: '', sourceUrls: ['jeans'] } },
+  };
+  const wardrobe = [
+    { ...product, status: 'wishlist' },
+    { ...product, sourceUrl: 'jeans', name: 'Jeans', category: 'bottoms', color: 'blue', status: 'owned' },
+  ];
+  const looks = await service.planTripLooks(trip, wardrobe, 'en');
+  assert.equal(looks[1], undefined);
+  assert.equal(looks[2].sourceUrls[0], 'jeans');
+  reply = [{ ...reply[0], pieces: [2] }];
+  await assert.rejects(service.planTripLooks(trip, wardrobe, 'en'), /invalid outfit/);
+});
