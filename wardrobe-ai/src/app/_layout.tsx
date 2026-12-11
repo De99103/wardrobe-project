@@ -47,6 +47,7 @@ export default function RootLayout() {
         <Stack.Screen name="import-result" options={{ title: 'Import' }} />
         <Stack.Screen name="outfit" options={{ title: 'Outfit stylist' }} />
         <Stack.Screen name="saved-outfits" options={{ title: 'Saved outfits' }} />
+        <Stack.Screen name="trip-planner" options={{ title: 'Trip planner' }} />
         <Stack.Screen name="create-outfit" options={{ title: 'Create a look' }} />
         <Stack.Screen
           name="wardrobe"

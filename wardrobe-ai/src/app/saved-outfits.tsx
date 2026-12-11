@@ -28,6 +28,9 @@ export default function SavedOutfitsScreen() {
         <Pressable accessibilityRole="button" style={styles.smallButton} onPress={() => router.push('/create-outfit')}>
           <Text style={styles.smallButtonText}>Create your own look  →︎</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" style={styles.smallButton} onPress={() => router.push('/trip-planner')}>
+          <Text style={styles.smallButtonText}>Plan a trip  →︎</Text>
+        </Pressable>
         {loadingSaved ? <ActivityIndicator color={BrandColors.charcoal} /> : savedOutfits.length === 0 ? <Text style={styles.emptySaved}>Your saved outfits will appear here.</Text> : savedOutfits.map(saved => {
           const savedItems = saved.outfit.sourceUrls.map(sourceUrl => owned.find(value => value.sourceUrl === sourceUrl)).filter((item): item is SavedClothing => !!item);
           const pieceNames = savedItems.map(item => item.name ?? item.subcategory ?? 'Wardrobe item');

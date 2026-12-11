@@ -21,6 +21,7 @@ from hosted_reader import hosted_reader_enabled, read_product_page
 from gemini_reader import gemini_reader_enabled, read_product_with_gemini
 from clothing_normalization import NORMALIZATION_PROMPT
 from outfit_recommendation import OutfitRequest, OutfitResult, recommend_outfit
+from trip_planner import TripRequest, TripSuggestions, generate_trip_outfits
 from photo_analysis import PhotoRequest, PhotoDetails, analyze_photo
 
 load_dotenv()
@@ -62,6 +63,11 @@ def root():
 @app.post('/recommend-outfit', response_model=OutfitResult)
 def recommend_weather_outfit(request: OutfitRequest, uid: str = Depends(require_user)):
     return recommend_outfit(request, get_client(), os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b'))
+
+
+@app.post('/plan-trip-outfits', response_model=TripSuggestions)
+def plan_trip_outfits(request: TripRequest, uid: str = Depends(require_user)):
+    return generate_trip_outfits(request)
 
 
 @lru_cache(maxsize=1)
